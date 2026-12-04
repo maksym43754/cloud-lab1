@@ -165,26 +165,6 @@ resource "azurerm_container_registry" "acr" {
   admin_enabled       = false
 }
 
-# Перший образ, щоб один terraform apply працював з порожнього акаунта.
-# Якщо Docker є, збираємо ним; якщо ні, збираємо в самому ACR.
-resource "terraform_data" "bootstrap_image" {
-  triggers_replace = [azurerm_container_registry.acr.id]
-
-  provisioner "local-exec" {
-    interpreter = ["/bin/bash", "-c"]
-    command     = <<-EOT
-      set -e
-      IMG=${azurerm_container_registry.acr.login_server}/my-rest-api:${var.image_tag}
-      if docker info >/dev/null 2>&1; then
-        az acr login --name ${azurerm_container_registry.acr.name}
-        docker build -t $IMG ${path.module}/../app
-        docker push $IMG
-      else
-        az acr build --registry ${azurerm_container_registry.acr.name} --image my-rest-api:${var.image_tag} ${path.module}/../app
-      fi
-    EOT
-  }
-}
 
 # ---------------- База даних (приватна) ----------------
 
@@ -198,7 +178,7 @@ resource "azurerm_postgresql_flexible_server" "db" {
   private_dns_zone_id           = azurerm_private_dns_zone.pg.id
   administrator_login           = var.db_admin_user
   administrator_password        = var.db_admin_password
-  sku_name                      = "B_Standard_B1ms"
+  sku_name                      = "B_Standard_B2s"
   storage_mb                    = 32768
   backup_retention_days         = 7
 
