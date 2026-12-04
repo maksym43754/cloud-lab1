@@ -60,7 +60,7 @@ def read_root():
 
 @app.get("/health")
 def health():
-    return {"status": "healthy"}
+    return {"status": "healthy v2"}
 
 
 @app.post("/notes", status_code=201)
