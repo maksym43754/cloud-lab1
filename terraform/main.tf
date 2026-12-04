@@ -326,7 +326,6 @@ resource "azurerm_container_app" "api" {
 
   depends_on = [
     azurerm_role_assignment.aca_acr_pull,
-    terraform_data.bootstrap_image,
     azurerm_postgresql_flexible_server_database.app_db,
   ]
 }
