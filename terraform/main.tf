@@ -261,6 +261,10 @@ resource "azurerm_container_app_environment" "env" {
   # Середовище внутрішнє: з інтернету застосунок видно лише через Application Gateway
   internal_load_balancer_enabled = true
   public_network_access          = "Disabled"
+
+  lifecycle {
+    ignore_changes = [workload_profile]
+  }
 }
 
 resource "azurerm_container_app" "api" {
@@ -347,7 +351,7 @@ resource "azurerm_container_app" "api" {
 
   # Образ далі оновлює CI/CD, Terraform його не чіпає
   lifecycle {
-    ignore_changes = [template[0].container[0].image]
+    ignore_changes = [template[0].container[0].image, workload_profile_name]
   }
 
   depends_on = [
