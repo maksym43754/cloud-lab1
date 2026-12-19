@@ -52,6 +52,33 @@ variable "github_repo" {
   description = "owner/repo"
 }
 
+variable "alert_email" {
+  type        = string
+  description = "Адреса для листів сповіщень (лаба 2)"
+}
+
+variable "min_replicas" {
+  type    = number
+  default = 1
+}
+
+variable "max_replicas" {
+  type    = number
+  default = 3 # за умовою лаби 2 не більше 4
+}
+
+variable "cpu_target" {
+  type        = number
+  default     = 60
+  description = "Цільове середнє завантаження процесора, %"
+}
+
+variable "cache_ttl_seconds" {
+  type        = number
+  default     = 0
+  description = "TTL кешу списку нотаток, с. 0 = кеш вимкнено"
+}
+
 data "azurerm_client_config" "current" {}
 
 resource "random_string" "suffix" {
@@ -230,6 +257,9 @@ resource "azurerm_container_app_environment" "env" {
   resource_group_name        = azurerm_resource_group.main.name
   log_analytics_workspace_id = azurerm_log_analytics_workspace.logs.id
   infrastructure_subnet_id   = azurerm_subnet.aca.id
+
+  # Середовище внутрішнє: з інтернету застосунок видно лише через Application Gateway
+  internal_load_balancer_enabled = true
 }
 
 resource "azurerm_container_app" "api" {
@@ -254,7 +284,8 @@ resource "azurerm_container_app" "api" {
   }
 
   ingress {
-    external_enabled = true
+    external_enabled           = true
+    allow_insecure_connections = true # шлюз ходить до застосунку по http всередині VNet
     target_port      = 8000
     transport        = "http"
 
@@ -265,8 +296,18 @@ resource "azurerm_container_app" "api" {
   }
 
   template {
-    min_replicas = 1
-    max_replicas = 1
+    min_replicas = var.min_replicas
+    max_replicas = var.max_replicas
+
+    # Масштабування за середнім завантаженням процесора (відсоток від ліміту 0.5 vCPU)
+    custom_scale_rule {
+      name             = "cpu-scaling"
+      custom_rule_type = "cpu"
+      metadata = {
+        type  = "Utilization"
+        value = tostring(var.cpu_target)
+      }
+    }
 
     container {
       name   = "web"
@@ -289,6 +330,10 @@ resource "azurerm_container_app" "api" {
       env {
         name        = "DB_PASSWORD"
         secret_name = "db-password"
+      }
+      env {
+        name  = "CACHE_TTL_SECONDS"
+        value = tostring(var.cache_ttl_seconds)
       }
 
       liveness_probe {
@@ -367,6 +412,15 @@ output "subscription_id" {
   value = data.azurerm_client_config.current.subscription_id
 }
 
-output "app_url" {
-  value = "https://${azurerm_container_app.api.ingress[0].fqdn}"
+output "container_app_fqdn" {
+  value = azurerm_container_app.api.ingress[0].fqdn
+}
+
+output "postgres_server_id" {
+  value = azurerm_postgresql_flexible_server.db.id
+}
+
+output "log_analytics_workspace_id" {
+  value       = azurerm_log_analytics_workspace.logs.workspace_id
+  description = "GUID робочої області для az monitor log-analytics query"
 }
