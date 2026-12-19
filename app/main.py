@@ -2,9 +2,10 @@ import json
 import os
 import threading
 import time
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 
 import psycopg2
+from psycopg2 import pool as pgpool
 from fastapi import FastAPI, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
@@ -29,6 +30,13 @@ _schema_ready = False
 _schema_lock = threading.Lock()
 _cache = {}
 _cache_lock = threading.Lock()
+
+# Пул з'єднань: кожен екземпляр тримає не більше DB_POOL_MAX з'єднань до бази
+# і не пускає до бази більше запитів одночасно, ніж є з'єднань.
+POOL_MAX = int(os.getenv("DB_POOL_MAX", "8"))
+_pool = None
+_pool_lock = threading.Lock()
+_pool_sem = threading.BoundedSemaphore(POOL_MAX)
 
 
 def get_conn():
@@ -57,13 +65,41 @@ def ensure_schema():
         _schema_ready = True
 
 
+def get_pool():
+    global _pool
+    if _pool is None:
+        with _pool_lock:
+            if _pool is None:
+                _pool = pgpool.ThreadedConnectionPool(
+                    1, POOL_MAX, host=DB_HOST, dbname=DB_NAME, user=DB_USER,
+                    password=DB_PASSWORD, connect_timeout=5,
+                )
+    return _pool
+
+
+@contextmanager
+def db_conn():
+    """Бере з'єднання з пулу. Якщо всі зайняті, чекає до 10 секунд."""
+    if not _pool_sem.acquire(timeout=10):
+        raise RuntimeError("всі з'єднання до бази зайняті")
+    conn = None
+    try:
+        conn = get_pool().getconn()
+        yield conn
+    finally:
+        try:
+            if conn is not None:
+                get_pool().putconn(conn)
+        finally:
+            _pool_sem.release()
+
+
 def run(request, sql, params=(), fetch="all"):
     """Один запит до бази. Лічильник запитів іде в журнал (поле q)."""
     request.state.dbq = getattr(request.state, "dbq", 0) + 1
     try:
         ensure_schema()
-        conn = get_conn()
-        try:
+        with db_conn() as conn:
             with conn, conn.cursor() as cur:
                 cur.execute(sql, params)
                 if fetch == "all":
@@ -71,8 +107,6 @@ def run(request, sql, params=(), fetch="all"):
                 if fetch == "one":
                     return cur.fetchone()
                 return None
-        finally:
-            conn.close()
     except Exception as e:
         raise HTTPException(status_code=503, detail=str(e))
 
