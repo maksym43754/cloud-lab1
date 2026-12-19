@@ -2,5 +2,10 @@
 terraform/terraform.tfvars
 terraform/.terraform/
 terraform/terraform.tfstate*
+lab3/terraform/terraform.tfvars
+lab3/terraform/.terraform/
+lab3/terraform/terraform.tfstate*
+lab3/functions.zip
+lab3/functions/.python_packages/
 __pycache__/
 *.pyc

@@ -13,13 +13,14 @@ REST API на FastAPI, який зберігає нотатки в PostgreSQL.
 
 ## Стек
 Docker, Terraform, Azure (Container Apps, PostgreSQL Flexible Server,
-Container Registry, Application Gateway), GitHub Actions (OIDC).
+Container Registry), GitHub Actions (OIDC).
 
 ## Структура
 - `app/` — код застосунку і Dockerfile
 - `compose.yaml` — локальний запуск (застосунок + Postgres)
 - `terraform/` — вся інфраструктура
 - `.github/workflows/deploy.yml` — CI/CD
+- `lab3/` — лабораторна робота 3 (IoT-конвеєр на serverless), див. lab3/README.md
 
 ## Локальний запуск
 1. Створити `.env` з рядком `DB_PASSWORD=...`
@@ -39,3 +40,6 @@ Push у `main` → збірка образу → push у ACR з тегом = х�
 ## Мережа
 База в приватній підмережі без публічного доступу. NSG бази дозволяє порт 5432
 лише з підмережі застосунку.
+
+## Що не виконано
+Завдання 4 (Application Gateway) не виконано: застосунок доступний напряму через ingress Container Apps.
