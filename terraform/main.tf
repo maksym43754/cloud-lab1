@@ -260,6 +260,7 @@ resource "azurerm_container_app_environment" "env" {
 
   # Середовище внутрішнє: з інтернету застосунок видно лише через Application Gateway
   internal_load_balancer_enabled = true
+  public_network_access          = "Disabled"
 }
 
 resource "azurerm_container_app" "api" {
