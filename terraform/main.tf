@@ -67,10 +67,10 @@ variable "max_replicas" {
   default = 3 # за умовою лаби 2 не більше 4
 }
 
-variable "cpu_target" {
+variable "concurrent_requests" {
   type        = number
-  default     = 60
-  description = "Цільове середнє завантаження процесора, %"
+  default     = 30
+  description = "Цільова кількість одночасних запитів на один екземпляр"
 }
 
 variable "cache_ttl_seconds" {
@@ -304,14 +304,10 @@ resource "azurerm_container_app" "api" {
     min_replicas = var.min_replicas
     max_replicas = var.max_replicas
 
-    # Масштабування за середнім завантаженням процесора (відсоток від ліміту 0.5 vCPU)
-    custom_scale_rule {
-      name             = "cpu-scaling"
-      custom_rule_type = "cpu"
-      metadata = {
-        type  = "Utilization"
-        value = tostring(var.cpu_target)
-      }
+    # Масштабування за кількістю одночасних запитів на екземпляр
+    http_scale_rule {
+      name                = "http-concurrency"
+      concurrent_requests = tostring(var.concurrent_requests)
     }
 
     container {
