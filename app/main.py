@@ -178,7 +178,7 @@ def read_root():
 
 
 @app.get("/health")
-def health():
+async def health():
     return {"status": "healthy v2"}
 
 

@@ -345,6 +345,8 @@ resource "azurerm_container_app" "api" {
         transport = "HTTP"
         path      = "/health"
         port      = 8000
+        timeout   = 10
+        failure_count_threshold = 10
       }
     }
   }
