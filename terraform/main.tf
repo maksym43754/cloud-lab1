@@ -69,7 +69,7 @@ variable "max_replicas" {
 
 variable "concurrent_requests" {
   type        = number
-  default     = 30
+  default     = 5
   description = "Цільова кількість одночасних запитів на один екземпляр"
 }
 
