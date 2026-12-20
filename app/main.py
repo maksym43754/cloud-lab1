@@ -179,7 +179,7 @@ def read_root():
 
 @app.get("/health")
 async def health():
-    return {"status": "healthy v2"}
+    return {"status": "healthy v3"}
 
 
 @app.post("/notes", status_code=201)
